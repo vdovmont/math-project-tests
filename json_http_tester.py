@@ -154,14 +154,28 @@ def safe_folder_component(value: str) -> str:
 
 
 def extract_mathcore_metadata(queue_data: dict[str, object]) -> tuple[str, str]:
-    """Extract and normalize the MathCore version and commit hash."""
-    raw_version = queue_data.get("MathCore version")
-    raw_hash = queue_data.get("MathCore commit hash")
+    """Extract the first MathCore's version and commit hash in response order."""
+    if "3. MathCores" in queue_data:
+        mathcores = queue_data["3. MathCores"]
+        if not isinstance(mathcores, dict) or not mathcores:
+            raise ValueError("/getqueue response has no entries in '3. MathCores'")
+        metadata = next(iter(mathcores.values()))
+        if not isinstance(metadata, dict):
+            raise ValueError("/getqueue first MathCore entry must be a JSON object")
+        version_field = "5. Version"
+        hash_field = "6. Commit hash"
+    else:
+        metadata = queue_data
+        version_field = "MathCore version"
+        hash_field = "MathCore commit hash"
+
+    raw_version = metadata.get(version_field)
+    raw_hash = metadata.get(hash_field)
 
     if not isinstance(raw_version, str) or not raw_version.strip():
-        raise ValueError("/getqueue response has no valid 'MathCore version'")
+        raise ValueError(f"/getqueue response has no valid '{version_field}'")
     if not isinstance(raw_hash, str) or not raw_hash.strip():
-        raise ValueError("/getqueue response has no valid 'MathCore commit hash'")
+        raise ValueError(f"/getqueue response has no valid '{hash_field}'")
 
     version = raw_version.strip()
     if version.startswith("Ver:"):
